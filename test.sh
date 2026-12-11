@@ -13,7 +13,7 @@ echo "DIFF livesort -u vs sort | uniq"
 diff <(<Cargo.lock ./target/debug/livesort -u) <(<Cargo.lock sort | uniq) && echo "OK"
 echo "DIFF livesort -c vs sort | uniq -c"
 diff <(<Cargo.lock ./target/debug/livesort -c) <(<Cargo.lock sort | uniq -c) && echo "OK"
-echo "DIFF livesort -h vs sort | uniq -h"
+echo "DIFF livesort -h vs sort -h"
 diff <(du -sh ./target/debug/build/* | ./target/debug/livesort -h) <(du -sh ./target/debug/build/* | sort -h) && echo "OK"
 
 echo
