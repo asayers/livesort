@@ -1,3 +1,5 @@
+// vim: tabstop=4 shiftwidth=4 expandtab
+
 use bpaf::Bpaf;
 use crossterm::tty::IsTty;
 use liveterm::TermPrinter;
@@ -5,6 +7,7 @@ use std::collections::BTreeMap;
 use std::error::Error;
 use std::io::{stdin, stdout, BufRead};
 use std::time::{Duration, Instant};
+use parse_size::parse_size;
 
 /// We limit to this many terminal updates per second
 const FPS: u64 = 20;
@@ -18,6 +21,9 @@ struct Opts {
     /// Sort in order of number of occurances
     #[bpaf(long, short)]
     frequency: bool,
+    /// Sort by human readable file size (1 word)
+    #[bpaf(long, short)]
+    human: bool,
     #[bpaf(external, optional)]
     format: Option<Format>,
 }
@@ -62,13 +68,18 @@ fn fmt_vals(opts: &Opts, vals: &BTreeMap<String, u64>, buf: &mut String) -> Resu
     use std::fmt::Write;
     buf.clear();
     // We could prevent this from allocating, but it's not worth it
-    let iter = if opts.frequency {
-        let mut x = vals.iter().collect::<Vec<_>>();
-        x.sort_by_key(|(_, n)| *n);
+    let iter = {
+        let mut x: Vec<_> = vals.iter().collect();
+        if opts.human {
+            x.sort_by_key(|&(k, _)| {
+                parse_size(k.split_whitespace().next().unwrap_or_default()).unwrap_or(0)
+            });
+        }
+        if opts.frequency {
+            x.sort_by_key(|(_, n)| *n);
+        }
         Box::new(x.into_iter()) as Box<dyn DoubleEndedIterator<Item = (&String, &u64)>>
-    } else {
-        Box::new(vals.iter()) as Box<dyn DoubleEndedIterator<Item = (&String, &u64)>>
-    };
+    }; 
     let iter = if opts.reverse {
         Box::new(iter.rev()) as Box<dyn Iterator<Item = (&String, &u64)>>
     } else {
