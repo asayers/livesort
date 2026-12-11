@@ -75,7 +75,7 @@ fn fmt_vals(opts: &Opts, vals: &BTreeMap<String, u64>, buf: &mut String) -> Resu
     } else if opts.human {
         let mut x: Vec<_> = vals.iter().collect();
         x.sort_by_key(|&(k, _)| {
-            parse_size(k.split_whitespace().next().unwrap_or_default()).unwrap_or_default()
+            parse_size(k.split_whitespace().next().unwrap_or_default()).unwrap_or(0)
         });
         Box::new(x.into_iter()) as Box<dyn DoubleEndedIterator<Item = (&String, &u64)>>
     } 
