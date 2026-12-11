@@ -69,12 +69,14 @@ fn fmt_vals(opts: &Opts, vals: &BTreeMap<String, u64>, buf: &mut String) -> Resu
     buf.clear();
     // We could prevent this from allocating, but it's not worth it
     let iter = if opts.frequency {
-        let mut x = vals.iter().collect::<Vec<_>>();
+        let mut x: Vec<_> = vals.iter().collect();
         x.sort_by_key(|(_, n)| *n);
         Box::new(x.into_iter()) as Box<dyn DoubleEndedIterator<Item = (&String, &u64)>>
     } else if opts.human {
-        let mut x = vals.iter().collect::<Vec<_>>();
-        x.sort_by_key(|&(k, _)| parse_size(k.split_whitespace().next().unwrap_or_default()).unwrap_or(0));
+        let mut x: Vec<_> = vals.iter().collect();
+        x.sort_by_key(|&(k, _)| {
+            parse_size(k.split_whitespace().next().unwrap_or_default()).unwrap_or_default()
+        });
         Box::new(x.into_iter()) as Box<dyn DoubleEndedIterator<Item = (&String, &u64)>>
     } 
     else {
