@@ -3,11 +3,11 @@
 use bpaf::Bpaf;
 use crossterm::tty::IsTty;
 use liveterm::TermPrinter;
+use parse_size::parse_size;
 use std::collections::BTreeMap;
 use std::error::Error;
 use std::io::{stdin, stdout, BufRead};
 use std::time::{Duration, Instant};
-use parse_size::parse_size;
 
 /// We limit to this many terminal updates per second
 const FPS: u64 = 20;
@@ -18,14 +18,20 @@ struct Opts {
     /// Reverse the sort order
     #[bpaf(long, short)]
     reverse: bool,
-    /// Sort in order of number of occurances
-    #[bpaf(long, short)]
-    frequency: bool,
-    /// Sort by human readable file size (1 word)
-    #[bpaf(long, short)]
-    human: bool,
+    #[bpaf(external, optional)]
+    sort_algoritm: Option<SortAlgoritm>,
     #[bpaf(external, optional)]
     format: Option<Format>,
+}
+
+#[derive(Bpaf, Clone)]
+enum SortAlgoritm {
+    /// Sort in order of number of occurances
+    #[bpaf(long, short)]
+    Frequency,
+    /// Sort by human readable file size (1 word)
+    #[bpaf(long, short)]
+    Human,
 }
 
 #[derive(Bpaf, Clone)]
@@ -70,13 +76,16 @@ fn fmt_vals(opts: &Opts, vals: &BTreeMap<String, u64>, buf: &mut String) -> Resu
     // We could prevent this from allocating, but it's not worth it
     let iter = {
         let mut x: Vec<_> = vals.iter().collect();
-        if opts.human {
-            x.sort_by_key(|&(k, _)| {
-                parse_size(k.split_whitespace().next().unwrap_or_default()).unwrap_or(0)
-            });
-        }
-        if opts.frequency {
-            x.sort_by_key(|(_, n)| *n);
+        match &opts.sort_algoritm.as_ref() {
+            Some(SortAlgoritm::Human) => {
+                x.sort_by_key(|&(k, _)| {
+                    parse_size(k.split_whitespace().next().unwrap_or_default()).unwrap_or(0)
+                });
+            }
+            Some(SortAlgoritm::Frequency) => {
+                x.sort_by_key(|(_, n)| *n);
+            }
+            None => ()
         }
         Box::new(x.into_iter()) as Box<dyn DoubleEndedIterator<Item = (&String, &u64)>>
     }; 
