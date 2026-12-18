@@ -1,5 +1,3 @@
-// vim: tabstop=4 shiftwidth=4 expandtab
-
 use bpaf::Bpaf;
 use crossterm::tty::IsTty;
 use liveterm::TermPrinter;
