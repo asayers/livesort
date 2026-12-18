@@ -72,27 +72,22 @@ fn fmt_vals(opts: &Opts, vals: &BTreeMap<String, u64>, buf: &mut String) -> Resu
     use std::fmt::Write;
     buf.clear();
     // We could prevent this from allocating, but it's not worth it
-    let iter = {
-        let mut x: Vec<_> = vals.iter().collect();
-        match &opts.sort_algoritm.as_ref() {
-            Some(SortAlgoritm::Human) => {
-                x.sort_by_key(|&(k, _)| {
-                    parse_size(k.split_whitespace().next().unwrap_or_default()).unwrap_or(0)
-                });
-            }
-            Some(SortAlgoritm::Frequency) => {
-                x.sort_by_key(|(_, n)| *n);
-            }
-            None => ()
+    let mut xs: Vec<_> = vals.iter().collect();
+    match &opts.sort_algoritm.as_ref() {
+        Some(SortAlgoritm::Human) => {
+            xs.sort_by_key(|&(k, _)| {
+                parse_size(k.split_whitespace().next().unwrap_or_default()).unwrap_or(0)
+            });
         }
-        Box::new(x.into_iter()) as Box<dyn DoubleEndedIterator<Item = (&String, &u64)>>
-    }; 
-    let iter = if opts.reverse {
-        Box::new(iter.rev()) as Box<dyn Iterator<Item = (&String, &u64)>>
-    } else {
-        Box::new(iter) as Box<dyn Iterator<Item = (&String, &u64)>>
-    };
-    for (val, n) in iter {
+        Some(SortAlgoritm::Frequency) => {
+            xs.sort_by_key(|(_, n)| *n);
+        }
+        None => (),
+    }
+    if opts.reverse {
+        xs.reverse();
+    }
+    for (val, n) in xs {
         match opts.format {
             None => {
                 for _ in 0..*n {
