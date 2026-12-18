@@ -9,7 +9,7 @@ readme = "README.md"
 repository = "https://git.sr.ht/~asayers/livesort"
 
 [dependencies]
-bpaf = { version = "0.9.15", features = ["derive"] }
-crossterm = "0.28.1"
+bpaf = { version = "0.9.29", features = ["derive"] }
+crossterm = "0.29.0"
 liveterm = "0.3.0"
 parse-size = "1.1.0"
