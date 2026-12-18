@@ -1,6 +1,9 @@
+// vim: tabstop=4 shiftwidth=4 expandtab
+
 use bpaf::Bpaf;
 use crossterm::tty::IsTty;
 use liveterm::TermPrinter;
+use parse_size::parse_size;
 use std::collections::BTreeMap;
 use std::error::Error;
 use std::io::{stdin, stdout, BufRead};
@@ -15,11 +18,20 @@ struct Opts {
     /// Reverse the sort order
     #[bpaf(long, short)]
     reverse: bool,
-    /// Sort in order of number of occurances
-    #[bpaf(long, short)]
-    frequency: bool,
+    #[bpaf(external, optional)]
+    sort_algoritm: Option<SortAlgoritm>,
     #[bpaf(external, optional)]
     format: Option<Format>,
+}
+
+#[derive(Bpaf, Clone)]
+enum SortAlgoritm {
+    /// Sort in order of number of occurances
+    #[bpaf(long, short)]
+    Frequency,
+    /// Sort by human readable file size (1 word)
+    #[bpaf(long, short)]
+    Human,
 }
 
 #[derive(Bpaf, Clone)]
@@ -62,13 +74,21 @@ fn fmt_vals(opts: &Opts, vals: &BTreeMap<String, u64>, buf: &mut String) -> Resu
     use std::fmt::Write;
     buf.clear();
     // We could prevent this from allocating, but it's not worth it
-    let iter = if opts.frequency {
-        let mut x = vals.iter().collect::<Vec<_>>();
-        x.sort_by_key(|(_, n)| *n);
+    let iter = {
+        let mut x: Vec<_> = vals.iter().collect();
+        match &opts.sort_algoritm.as_ref() {
+            Some(SortAlgoritm::Human) => {
+                x.sort_by_key(|&(k, _)| {
+                    parse_size(k.split_whitespace().next().unwrap_or_default()).unwrap_or(0)
+                });
+            }
+            Some(SortAlgoritm::Frequency) => {
+                x.sort_by_key(|(_, n)| *n);
+            }
+            None => ()
+        }
         Box::new(x.into_iter()) as Box<dyn DoubleEndedIterator<Item = (&String, &u64)>>
-    } else {
-        Box::new(vals.iter()) as Box<dyn DoubleEndedIterator<Item = (&String, &u64)>>
-    };
+    }; 
     let iter = if opts.reverse {
         Box::new(iter.rev()) as Box<dyn Iterator<Item = (&String, &u64)>>
     } else {
